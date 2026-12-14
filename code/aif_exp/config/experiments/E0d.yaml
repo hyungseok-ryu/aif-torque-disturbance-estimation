@@ -1,0 +1,18 @@
+# E0-d redefined (06 section 9): rig check of the model-based selection on L0.
+# Selected values and their neighbours; the model ranking (HF vibration,
+# overshoot) is compared with the rig (R2-2 "preliminary trials").
+name: E0d
+description: rig check of the selected X_inv and kappa_a with their neighbours
+loads: [L0]
+repetitions: 3
+controllers: [C3, C4]
+trajectories: [sine, step]
+variants:
+  C3:
+    X0.75: {ndob.X_inv: 0.75}
+    X1.0: {}
+    X1.25: {ndob.X_inv: 1.25}
+  C4:
+    ka0.1: {aif.kappa_a: 0.1}
+    ka0.2: {}
+    ka0.3: {aif.kappa_a: 0.3}

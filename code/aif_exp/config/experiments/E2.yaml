@@ -1,0 +1,12 @@
+# E2 redefined (06 section 9): NDOB gain on L1 sine; X_inv 1.0 is shared with E1.
+name: E2
+description: NDOB X_inv 0.5 / 1.5 / 2.5 (2.5 = manuscript value) on L1 sine
+loads: [L1]
+repetitions: 3
+controllers: [C3]
+trajectories: [sine]
+variants:
+  C3:
+    X0.5: {ndob.X_inv: 0.5}
+    X1.5: {ndob.X_inv: 1.5}
+    X2.5: {ndob.X_inv: 2.5}

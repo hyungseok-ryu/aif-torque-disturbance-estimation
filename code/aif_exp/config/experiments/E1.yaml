@@ -1,0 +1,7 @@
+# Plan E1: core comparison with the selected parameters (06_parameter_selection.md)
+name: E1
+description: core comparison C1 / C3 / C4, sine and step, 10 independent trials per condition
+loads: [L0, L1, L2]          # one block per load, in this order (plan 4)
+repetitions: 10
+controllers: [C1, C3, C4]    # order within a repetition (plan 4: C1 -> C3 -> C4)
+trajectories: [sine, step]   # order within a controller

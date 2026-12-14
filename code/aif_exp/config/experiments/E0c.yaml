@@ -1,0 +1,13 @@
+# E0-c: sensor synchronization and zero (plan E0-c, R3-8, R3-9), before E0-d / E1 on L0.
+#   ZERO  : 10 min with zero torque, link hanging at theta = 0 -> zero drift (tools/sensor_drift.py)
+#   PULSE : open-loop torque pulses (params pulse) -> command -> sensor delay by cross-correlation
+#           (tools/sensor_delay.py), target < 10 ms
+# Zero before / after large loads: every trial starts with its own zero, so the change of the
+# zero between consecutive trials (experiment_notes.csv, meta.yaml sensor_zero) is recorded
+# through all blocks.
+name: E0c
+description: sensor zero drift (10 min rest) and command -> sensor delay (torque pulses)
+loads: [L0]
+repetitions: 1
+controllers: [ZERO, PULSE]
+trajectories: [rest]

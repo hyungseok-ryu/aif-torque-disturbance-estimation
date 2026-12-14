@@ -1,0 +1,8 @@
+# Plan E4: injected disturbance on L0 (hold at 0.5 rad, step and sine injection)
+name: E4
+description: injected disturbance, C1 / C3 / C4
+loads: [L0]
+repetitions: 3
+controllers: [C1, C3, C4]
+trajectories: [hold]
+inject: true

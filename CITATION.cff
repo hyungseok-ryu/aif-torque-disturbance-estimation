@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article and this software."
+type: software
+title: "Code for: Quantitative experimental validation of active inference for torque disturbance estimation and control in a single-joint robot"
+abstract: "Real-time experiment program (C++) and analysis scripts (Python) for a torque-controlled single joint: a baseline, an NDOB-based and an active-inference-based controller, and the evaluation of their torque disturbance estimates. All trials reported in the article were run with one build of this code (code hash 6ed3e4d58038)."
+authors:
+  - family-names: Ryu
+    given-names: Hyungseok
+    affiliation: "Gwangju Institute of Science and Technology"
+  - family-names: Hur
+    given-names: Pilwon
+    affiliation: "Gwangju Institute of Science and Technology"
+repository-code: "https://github.com/hyungseok-ryu/aif-torque-disturbance-estimation"
+version: 1.0.0
+license: MIT
+keywords:
+  - active inference
+  - disturbance observer
+  - torque disturbance estimation
+  - robot control

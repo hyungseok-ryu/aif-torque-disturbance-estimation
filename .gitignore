@@ -1,0 +1,8 @@
+code/aif_exp/build/
+code/aif_exp/archive/
+__pycache__/
+*.pyc
+.DS_Store
+# trial logs and analysis outputs are not published
+data_r1/
+material/

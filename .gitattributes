@@ -1,0 +1,2 @@
+# Keep the bytes of the hashed experiment sources unchanged on checkout (code hash 6ed3e4d58038).
+code/aif_exp/** -text

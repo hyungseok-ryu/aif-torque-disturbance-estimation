@@ -1,0 +1,161 @@
+# Single source of every numeric value used by the experiment code (plan 3.1).
+# SI units. "T1" = manuscript Table 1 (material/first_submission/main.tex),
+# "(n)" = manuscript equation number, "plan" = material/04_experiment_plan.md.
+# The whole file is copied into every trial folder.
+
+rig:
+  can_if: can1            # USB CANable (gs_usb); can0 = onboard CAN, unused
+  motor_id: 10            # AK10-9, V2 firmware (MIT mode)
+  sensor_id: 0x01         # ATSB50-D84
+  control_hz: 500         # T1: dt = 2 ms
+  torque_limit: 10.0      # N*m, sat_10 in (20), applied to every command (T1)
+  angle_limit: 1.5        # rad, safety stop (trajectories reach 1 rad)
+  velocity_limit: 8.0     # rad/s, safety stop: 1.5 x the largest normal peak seen (1 rad steps: C1 3.9,
+                          #   C3 4.6, C4 > 5.1 rad/s on the rotor-side reading; 2026-12-04). Motor range +-50
+  watchdog_ms: 50         # no motor reply for this long -> stop
+  max_temp_c: 80.0        # driver temperature limit
+
+model:                    # nominal model, unloaded link; payload not included (text below (2))
+  g: 9.81                 # m/s^2
+  m1: 0.591               # kg, re-weighed 2026-12-04 (T1: 0.605)
+  L: 0.45                 # m, end to end (T1)
+  c: 0.178                # m, 2026-12-04, MEASURED: gravity coefficient m1 g c = 1.03 N m from a
+                          #   regression of the torque sensor (R2 1.000), the driver torque and the
+                          #   command on [theta'', sin theta, sgn v, v, 1] over a 2-cycle sine
+                          #   (trial V1_C1_sine2_ff_c); all three gave c = 0.178.
+                          #   STL geometry (uniform density): 0.187; photo estimate: 0.194;
+                          #   T1: 0.184; previous code: 0.2. 0.178 means the upper (grey) part is
+                          #   about 17 % denser than the lower (white) part.
+                          # M_hat = m1 L^2 / 3 = 0.0399 kg m^2 (T1 form); geometry gives 0.0308 kg m^2
+                          #   about the axis, and the same sine regression of the sensor gives 0.031
+
+friction:                 # (6), symmetric set of T1; parameters not re-identified (plan E0-a)
+  tau_c: 0.462            # N*m
+  tau_s: 0.537            # N*m
+  v_s: 0.216              # rad/s
+  k_v: 0.0125             # N*m*s/rad
+  shape: ramp             # how sgn(v) in (6) is made continuous (2026-12-04, after V1):
+                          #   ramp: 0 for |v| <= v0, linear to 1 at v1, sgn(v) above (continuous
+                          #         dead zone; keeps the manuscript dead band, removes its jumps)
+                          #   tanh: tanh(v / eps) (plan 3.5; caused a 24 Hz limit cycle in V1 because
+                          #         the velocity quantization (0.0244 rad/s) alone switched it on)
+  v0: 0.04                # rad/s, ramp start (= manuscript dead band; covers the first two velocity codes)
+  v1: 0.08                # rad/s, ramp end
+  eps: 0.04               # rad/s, tanh only
+  scale: 1.0              # multiplies the whole compensation; 1 in every experiment (diagnostics only)
+
+gains:                    # (8); same for sine and step (plan 3.1)
+  Kp: 100.0               # s^-2  2026-12-04 (06_parameter_selection.md): zeta = 1, wn = 10 rad/s
+  Kd: 20.0                # s^-1  (Kp = wn^2, Kd = 2 zeta wn). wn <= ~11 so that C3 keeps beta >= 2 wn
+                          #   within the spec; T1 110 / 20 (zeta 0.95)
+  friction_velocity: reference  # velocity used by the friction compensation F of tau_base (C1, C3):
+                          #   reference: F(theta_d') - feedforward (2026-12-04). With the measured
+                          #     velocity the compensation closed a loop through the rotor-side
+                          #     velocity and gear backlash and kept a 22-24 Hz limit cycle (V1).
+                          #   measured: F(theta') as printed in (8)
+
+ndob:                     # (11)
+  X_inv: 1.0              # kg m^2/s, 2026-12-04 (06_parameter_selection.md): largest X^-1 meeting the
+                          #   spec on the identified model (HF damping >= 0.2, velocity-noise torque
+                          #   <= 0.1 N m, step overshoot <= 5 %): beta = X^-1/M_hat = 25 = 2.5 wn.
+                          #   T1 2.5 -> HF damping 0.05, 76 Hz vibration on the rig.
+  friction_velocity: reference  # velocity of F inside the observer model N_hat = G_hat + F (10):
+                          #   reference (2026-12-04, same F(theta_d') as tau_base): at a zero hold with
+                          #   L1 the measured velocity switched F on in 66 % of the ticks; the reference
+                          #   cut the torque noise 0.46 -> 0.37 N m rms and the drift 0.015 -> 0.002 rad.
+                          #   measured: as printed
+  z0: 0.0                 # N*m, observer state at the start of every trial (plan 4, step 4)
+
+aif:                      # (16)-(20), T1
+  log_pi_s: [7.0, 6.0]    # Pi_s = diag(e^7, e^6, 0); s'' is not measured -> precision 0.
+                          #   e^6 = 1 / sigma_v^2 with the measured velocity noise sigma_v = 0.05 rad/s
+  log_pi_x: [0.0, 0.0, 0.0]  # Pi_x = I3
+  log_pi_v: [4.0, 0.0, 0.0]  # Pi_v = diag(e^4, 1, 1). 2026-12-04: smallest pi_v0 (0.5 grid) with step
+                          #   overshoot <= 5 % on the identified L0 and L1 models; T1 e^2 gave 20-25 %
+  da_s: [1.0, 1.0, 0.0]   # action sensitivities d s / d a, d s' / d a, d s'' / d a
+  kappa_x: 0.2            # one value for sine and step, chosen by E0-d (candidates 0.2, 0.25)
+  kappa_v: 0.4
+  kappa_a: 0.2             # 2026-12-04: largest kappa_a (0.1 grid) with HF damping >= 0.2 on the
+                          #   identified L0 and L1 models (0.3 -> 0.186 on L0); T1 0.4
+  friction_velocity: belief  # velocity of F in f (14) and eta (15): belief = F(mu_x') as printed;
+                          #   reference = F(theta_d') in both (keeps the identity (25); F' = 0)
+  init_mu_x: [0.0, 0.0, 0.0]  # beliefs and action at the start of every trial (plan 4, step 4);
+  init_mu_v: [0.0, 0.0, 0.0]  #   the trial starts at rest at theta = 0 after homing
+  init_a: 0.0
+  guard_belief: 0.8       # rad, SAFETY ONLY (not in the control law): stop if |mu_x - theta| exceeds it.
+                          #   2 x the largest normal transient gap on the model (0.40 rad at the start of a
+                          #   1 rad step with pi_v0 e^4, all loads); 0.3 stopped a normal L2 step (V7)
+
+reference:                # plan 2, E1 / E4
+  sine:
+    amplitude: 1.0        # rad
+    period: 8.0           # s
+    cycles: 5             # 40 s, evaluate cycles 3-4
+    hold_after: 2.0       # s at theta_d = 0 after the last cycle
+    eval_cycles: [3, 4]   # cycles evaluated (plan E1): t in [(3-1) T, 4 T)
+  step:
+    amplitude: 1.0        # rad
+    hold_before: 1.0      # s at 0
+    hold_high: 3.0        # s at amplitude (evaluated: 2 s window after the rise)
+    hold_low: 3.0         # s back at 0 (recorded only)
+    eval_window: 2.0      # s after the rise evaluated (manuscript Table 2)
+  hold:                   # E4: smooth move to a fixed angle, then hold
+    target: 0.5           # rad
+    move_time: 2.0        # s, quintic (minimum-jerk) move from 0
+    duration: 30.0        # s, whole trial
+
+injection:                # E4: torque added to the controller output (plan 3.2 step 6)
+  step:
+    t_on: 5.0             # s
+    t_off: 10.0           # s
+    amplitude: 1.0        # N*m
+  sine:
+    t_on: 15.0            # s
+    t_off: 25.0           # s
+    amplitude: 0.5        # N*m
+    freq: 0.5             # Hz, d = A sin(2 pi f t) with the trial time t
+
+ident:                    # open-loop multisine torque for plant identification (06_parameter_selection.md 4)
+  f_min: 2.0              # Hz (pendulum mode about 0.7 Hz is avoided)
+  f_max: 120.0            # Hz
+  lines: 40               # log-spaced frequencies, each a multiple of 1/period
+  period: 2.0             # s, period of the signal (frequency resolution 0.5 Hz)
+  rms: 1.0                # N*m, target rms of the torque
+  max_peak: 3.0           # N*m, the signal is scaled down if its peak exceeds this
+  duration: 30.0          # s (15 periods; the first one is discarded as transient)
+
+pulse:                    # E0-c command -> sensor delay (plan E0-c: torque pulses, cross-correlation)
+  amplitude: 1.0          # N*m, plan example; must exceed the static friction tau_s 0.537,
+                          # otherwise the torque stays in the gear friction and never reaches the sensor
+  width: 0.2              # s, plan example; the link moves about 0.2 rad, the torque is far above the sensor noise 0.03
+  period: 2.0             # s, one +pulse and one -pulse per period, each centred in its 1 s half
+                          # (the link stops by friction long before the next pulse)
+  cycles: 10              # 20 pulses (delay per pulse: mean and spread)
+
+loads:                    # payloads at the distal end (plan E1: L0, L1, L2). Recorded in meta.yaml and
+                          # used by the analysis; never by the controllers (payload not in the nominal model)
+  L0: {mass: 0.0, r: 0.0}
+  L1: {mass: 0.172, r: 0.355}   # kg incl. screws; r from the axis = 0.420 (link tip) - 0.065 m (2026-12-04)
+  L2: {mass: 0.316, r: 0.355}   # heavier one (V7 saturation check uses L2)
+
+trial:                    # per-trial procedure (plan 4)
+  tare_s: 5.0             # s, step 2: sensor zero = mean over this time with zero torque (torque off);
+                          #   the noise of the sensor, theta and theta' in it is recorded (R3-9, R4-9)
+  init_hold: 2.0          # s, step 3: the initial condition must hold over the last init_hold of the tare
+  init_tol: 0.005         # rad, |theta| < init_tol (plan 4)
+  init_speed: 0.02        # rad/s, |delta theta| / init_hold < init_speed (plan 4 |theta'| < 0.02,
+                          #   judged from the position like the homing)
+
+homing:                   # return to theta = 0 before every trial (plan 4, steps 1 and 3), with the
+                          # driver's own position PD (MIT kp, kd); the same for every controller
+  kp: 150.0               # N*m/rad; >= tau_s / tol = 107 so static friction cannot hold the link off 0
+  kd: 3.0                 # N*m*s/rad (damping ratio about 0.65 with the link)
+  speed: 0.25             # rad/s, peak speed of the quintic move of the set point to 0
+  settle: 1.0             # s at set point 0 before checking
+  tol: 0.005              # rad, plan 4 initial condition |theta| < 0.005
+  vel_tol: 0.02           # rad/s, |delta theta| / 0.5 s over the last 0.5 s (plan 4: |theta'| < 0.02;
+                          #   judged from the position: the driver velocity reads ~0.04 at rest)
+  timeout: 15.0           # s for the whole homing
+
+log:
+  root: /home/nvidia/aif_hyungseok/data_r1   # trial folders: <root>/<date>/<trial id>/

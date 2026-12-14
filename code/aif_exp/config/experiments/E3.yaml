@@ -1,0 +1,15 @@
+# E3 redefined (06 section 9): AIF sensitivity around the selected values on L1 sine,
+# plus the manuscript Table 1 combination.
+name: E3
+description: AIF kappa_a 0.1 / 0.4, pi_v0 e^3 / e^5, Table 1 set, on L1 sine
+loads: [L1]
+repetitions: 3
+controllers: [C4]
+trajectories: [sine]
+variants:
+  C4:
+    ka0.1: {aif.kappa_a: 0.1}
+    ka0.4: {aif.kappa_a: 0.4}
+    pv3: {aif.log_pi_v.0: 3.0}
+    pv5: {aif.log_pi_v.0: 5.0}
+    T1: {aif.kappa_a: 0.4, aif.log_pi_v.0: 2.0}
