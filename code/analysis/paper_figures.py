@@ -363,7 +363,7 @@ def fig_tradeoff():
                             ha=ha, va="bottom" if off[1] > 0 else "top")
         ax.plot(xs, ys, color=COL[c], marker=MRK[c], ms=5.5, mec="black", mew=0.5, lw=1.3 if c != "C1" else 0,
                 zorder=3)
-    for var, lab, dy in (("pv3", r"$\pi_{v0} = e^3$", 4), ("pv5", r"$\pi_{v0} = e^5$", -4)):
+    for var, lab, dy in (("pv3", r"$\pi_{v,0} = e^3$", 4), ("pv5", r"$\pi_{v,0} = e^5$", -4)):
         r = q[(q.exp == "E3") & (q.variant == var)]
         ax.scatter(r.hf_tau.mean(), r.rmse.mean() * 1e3, marker=MRK["C4"], s=26, facecolors="white",
                    edgecolors=COL["C4"], linewidths=1.1, zorder=3)
@@ -371,7 +371,7 @@ def fig_tradeoff():
                     fontsize=7, va="bottom" if dy > 0 else "top")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlim(0.012, 0.9)
+    ax.set_xlim(0.012, 1.1)
     ax.set_ylim(2.8, 120)
     plain_log_ticks(ax, "x", [0.02, 0.05, 0.1, 0.2, 0.5])
     plain_log_ticks(ax, "y", [5, 10, 20, 50, 100])
@@ -401,7 +401,7 @@ def fig_tradeoff():
     h = [plt.Line2D([], [], color=COL[c], marker=MRK[c], ms=5, mec="black", mew=0.5, lw=1.4 if c != "C1" else 0)
          for c in ("C1", "C3", "C4")]
     h.append(plt.Line2D([], [], color=COL["C4"], marker=MRK["C4"], ms=5, mfc="white", mew=1.0, lw=0))
-    top_legend(fig, h, ["Baseline", r"NDOB ($X^{-1}$ varied)", r"AIF ($\kappa_a$ varied)", r"AIF ($\pi_{v0}$ varied)"],
+    top_legend(fig, h, ["Baseline", r"NDOB ($X^{-1}$ varied)", r"AIF ($\kappa_a$ varied)", r"AIF ($\pi_{v,0}$ varied)"],
                y=0.97)
     save(fig, "fig6_tradeoff")
 

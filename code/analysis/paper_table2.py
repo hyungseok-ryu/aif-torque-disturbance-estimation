@@ -13,8 +13,16 @@ Content (estimation only; the control numbers are written on Fig. 5):
            Both run types are shown because the estimate noise depends on the closed loop (the AIF read-out uses the
            applied torque, so in NDOB runs it inherits the NDOB loop's torque vibration).
   R3       friction-neutral command-side residual; same-run replay of both estimators (whole trial, and the samples
-           with |theta''| < 0.5 rad/s^2, pooled from the two lowest bins of estimation_conditions.py by sample count).
-  noise    RMS above 10 Hz of the unfiltered estimate (hf_N, hf_A of analyze_estimation.py).
+           with |theta''| < 0.5 rad/s^2 of the evaluation window pooled per trial).
+  static   the static residual of the command, Q = tau - G^(theta) - F^(theta'), from static_residual_check.py
+           (no inference; added 2026-12-15 as a third estimate in the two r_c blocks, exploratory).
+           Until 2026-12-15 the low-acceleration values were pooled from the two lowest bins of
+           estimation_conditions.py, which sets the RMSE of a bin with fewer than 50 samples to NaN: the squared error
+           of such a bin was dropped while its samples stayed in the count (5 step trials, values up to 7 % too low).
+           They are now taken from the per-trial sums of static_residual_check.py for all three estimates; the
+           sinusoidal values, the counts and the range of the NDOB/AIF ratio (1.3-3.8) did not change.
+  noise    RMS above 10 Hz of the unfiltered estimate with its own friction term, the signal whose error is
+           reported (hf_N, hf_A of analyze_estimation.py).
   R1       link-side torque-sensor reference, and the actuator-side term (RMS of R2 - R1: friction-model error and
            rotor inertia) that R1 cannot see.
   tests    paired t-test of the per-trial RMSE difference (AIF - NDOB) for every R3 cell (24 tests), Holm-corrected.
@@ -56,14 +64,20 @@ def trials():
     ee = pd.read_csv(OUT / "E_estimators.csv")
     tm = pd.read_csv(OUT / "trial_metrics.csv", keep_default_na=False, na_values=[""])
     ca = pd.read_csv(OUT / "E_conditions_acc.csv")
+    sr = pd.read_csv(OUT / "E_static_residual.csv")
     m = ee[(ee.exp == "E1") & ee.run.isin(["C3", "C4"])].merge(
         tm[["trial", "est_rmse_N", "est_rmse_A", "act_side_rms"]], on="trial")
     c = ca[ca.exp == "E1"].copy()
     tot = c.groupby("trial").n.sum()
-    lo = c[c.hi <= THR].assign(sN=lambda d: d.n * d.rmse_N ** 2, sA=lambda d: d.n * d.rmse_A ** 2)
-    g = lo.groupby("trial")[["n", "sN", "sA"]].sum()
-    g = pd.DataFrame({"share": g.n / tot.loc[g.index], "low_N": np.sqrt(g.sN / g.n), "low_A": np.sqrt(g.sA / g.n)})
-    return m.merge(g, left_on="trial", right_index=True)
+    n_lo = c[c.hi <= THR].groupby("trial").n.sum()
+    q = sr[sr.exp == "E1"].set_index("trial")
+    assert (q.low_n == n_lo.loc[q.index]).all()
+    g = pd.DataFrame({"share": q.low_n / tot.loc[q.index], "whole_Q": q.whole_Q,
+                      **{f"low_{e}": np.sqrt(q[f"low_sq_{e}"] / q.low_n) for e in ("N", "A", "Q")}})
+    m = m.merge(g, left_on="trial", right_index=True)
+    w = q.loc[m.trial]
+    assert np.allclose(m.rmse_N, w.whole_N, rtol=1e-9) and np.allclose(m.rmse_A, w.whole_A, rtol=1e-9)
+    return m
 
 
 def main():
@@ -74,10 +88,13 @@ def main():
             for ld in LOADS:
                 q = m[(m.run == run) & (m.traj == traj) & (m.load == ld)]
                 r = {"run": run, "traj": traj, "load": ld, "n": len(q)}
-                for key, a, b in (("whole", "rmse_N", "rmse_A"), ("low", "low_N", "low_A")):
-                    r[f"{key}_N"], r[f"{key}_A"] = q[a].mean(), q[b].mean()
+                for key, a, b, c in (("whole", "rmse_N", "rmse_A", "whole_Q"), ("low", "low_N", "low_A", "low_Q")):
+                    r[f"{key}_N"], r[f"{key}_A"], r[f"{key}_Q"] = q[a].mean(), q[b].mean(), q[c].mean()
                     r[f"{key}_Abetter"] = int((q[b] < q[a]).sum())
+                    r[f"{key}_Q_lt_N"] = int((q[c] < q[a]).sum())
+                    r[f"{key}_Q_lt_A"] = int((q[c] < q[b]).sum())
                     r[f"{key}_ratio_N_over_A"] = q[a].mean() / q[b].mean()
+                    r[f"{key}_ratio_Q_over_A"] = q[c].mean() / q[b].mean()
                     tests.append({"run": run, "traj": traj, "load": ld, "subset": key,
                                   "p_t": stats.ttest_rel(q[b], q[a]).pvalue})
                 r["low_share"] = q.share.mean()
@@ -101,6 +118,12 @@ def main():
           f"{t.low_Abetter.sum()}/{t.n.sum()} trials; share sine {t[t.traj == 'sine'].low_share.min():.2f}-"
           f"{t[t.traj == 'sine'].low_share.max():.2f}, step {t[t.traj == 'step'].low_share.min():.2f}-"
           f"{t[t.traj == 'step'].low_share.max():.2f}")
+    sine, step = t[t.traj == "sine"], t[t.traj == "step"]
+    print(f"static residual: low acceleration below NDOB in {t.low_Q_lt_N.sum()}/{t.n.sum()} trials, below AIF in "
+          f"{t.low_Q_lt_A.sum()}/{t.n.sum()}; whole trial Q/A sinusoid {sine.whole_ratio_Q_over_A.min():.2f}-"
+          f"{sine.whole_ratio_Q_over_A.max():.2f}, step {step.whole_ratio_Q_over_A.min():.2f}-"
+          f"{step.whole_ratio_Q_over_A.max():.2f} (AIF below Q in {(step.n - step.whole_Q_lt_A).sum()}/{step.n.sum()} "
+          f"step trials)")
     write_tex(t, ts)
 
 
@@ -110,14 +133,11 @@ def f3(v):
     return f"{v:.0f}" if v >= 100 else f"{v:.1f}"
 
 
-def pair(a, b):
-    """NDOB / AIF cell pair; the lower (better) one in bold, as in the first-submission tables."""
-    sa, sb = f3(a), f3(b)
-    if a < b:
-        sa = f"\\textbf{{{sa}}}"
-    elif b < a:
-        sb = f"\\textbf{{{sb}}}"
-    return f"{sa} & {sb}"
+def cells(*v):
+    """Cells of one group (NDOB, AIF and, in the r_c blocks, the static residual); the lowest (best) one in bold,
+    as in the first-submission tables."""
+    lo = min(v)
+    return " & ".join(f"\\textbf{{{f3(x)}}}" if x == lo and list(v).count(lo) == 1 else f3(x) for x in v)
 
 
 def write_tex(t, ts):
@@ -131,31 +151,32 @@ def write_tex(t, ts):
         stat = "all $p_\\mathrm{Holm} < 0.01$."
     L = []
     L.append("\\begin{table}[!ht]")
-    L.append("\\caption{\\textbf{Disturbance estimation of the NDOB and the AIF read-out replayed on the same runs "
-             "(E1, $n=10$ trials per row).} Values in $10^{-3}$~N$\\cdot$m.}")
+    L.append("\\caption{\\textbf{Disturbance estimation of the NDOB, the AIF read-out and the static residual on "
+             "the same runs (E1, $n=10$ trials per row).} Values in $10^{-3}$~N$\\cdot$m.}")
     L.append("\\label{tab:estimation}")
     L.append("\\centering")
     L.append("\\resizebox{\\textwidth}{!}{%")
-    L.append("\\begin{tabular}{ll|ccc|ccc|cc|ccc}")
+    L.append("\\begin{tabular}{ll|cccc|cccc|cc|ccc}")
     L.append("\\hline")
-    L.append(" & & \\multicolumn{3}{c|}{\\textbf{Whole trial ($r_{\\mathrm{c}}$)}} "
-             "& \\multicolumn{3}{c|}{\\textbf{$|\\ddot{\\theta}|<0.5$~rad/s$^2$ ($r_{\\mathrm{c}}$)$^\\ast$}} "
+    L.append(" & & \\multicolumn{4}{c|}{\\textbf{Whole trial ($r_{\\mathrm{c}}$)}} "
+             "& \\multicolumn{4}{c|}{\\textbf{$|\\ddot{\\theta}|<0.5$~rad/s$^2$ ($r_{\\mathrm{c}}$)$^\\ast$}} "
              "& \\multicolumn{2}{c|}{\\textbf{Noise $>$10~Hz$^\\ast$}} "
              "& \\multicolumn{3}{c}{\\textbf{Torque sensor ($r_{\\mathrm{s}}$)}} \\\\")
-    L.append("\\cline{3-13}")
-    L.append("\\textbf{Trajectory} & \\textbf{Payload} & \\textbf{NDOB} & \\textbf{AIF} & \\textbf{AIF better} "
-             "& \\textbf{NDOB} & \\textbf{AIF} & \\textbf{AIF better} & \\textbf{NDOB} & \\textbf{AIF} "
+    L.append("\\cline{3-15}")
+    L.append("\\textbf{Trajectory} & \\textbf{Payload} & \\textbf{NDOB} & \\textbf{AIF} & \\textbf{Static$^\\ast$} "
+             "& \\textbf{AIF better} & \\textbf{NDOB} & \\textbf{AIF} & \\textbf{Static} & \\textbf{AIF better} "
+             "& \\textbf{NDOB} & \\textbf{AIF} "
              "& \\textbf{NDOB} & \\textbf{AIF} & \\textbf{Actuator side} \\\\")
     L.append("\\hline")
     for run in ("C3", "C4"):
-        L.append(f"\\multicolumn{{13}}{{l}}{{\\textit{{{RUNLABEL[run]}}}}} \\\\")
+        L.append(f"\\multicolumn{{15}}{{l}}{{\\textit{{{RUNLABEL[run]}}}}} \\\\")
         for traj in ("sine", "step"):
             for i, ld in enumerate(LOADS):
                 r = t[(t.run == run) & (t.traj == traj) & (t.load == ld)].iloc[0]
                 L.append(f"{TRAJNAME[traj] if i == 0 else ''} & {LOADNAME[ld]} & "
-                         f"{pair(r.whole_N, r.whole_A)} & {r.whole_Abetter}/{r.n} & "
-                         f"{pair(r.low_N, r.low_A)} & {r.low_Abetter}/{r.n} & "
-                         f"{pair(r.noise_N, r.noise_A)} & "
+                         f"{cells(r.whole_N, r.whole_A, r.whole_Q)} & {r.whole_Abetter}/{r.n} & "
+                         f"{cells(r.low_N, r.low_A, r.low_Q)} & {r.low_Abetter}/{r.n} & "
+                         f"{cells(r.noise_N, r.noise_A)} & "
                          f"{f3(r.R1_N)} & {f3(r.R1_A)} & {f3(r.act_side)} \\\\")
         L.append("\\hline")
     L.append("\\end{tabular}%")
@@ -170,13 +191,15 @@ def write_tex(t, ts):
              "analysis plan, and $r_{\\mathrm{c}}$ the friction-neutral command-side "
              "residual~\\eqref{eq:command_residual}, introduced during the analysis. "
              "Entries are the mean over the trials of the RMSE after the 6~Hz evaluation filter; "
-             "\\emph{AIF better} counts the trials in which the AIF error is lower. "
+             "\\emph{Static} is the static residual $\\tau-\\hat G(\\theta)-\\hat F(\\dot\\theta)$ of the command, "
+             "which uses no inference; \\emph{AIF better} counts the trials in which the AIF error is lower than the "
+             "NDOB error. "
              "$^\\ast$Exploratory. "
              "Noise is the RMS above 10~Hz of the unfiltered estimate. "
              "\\emph{Actuator side} is the RMS of the actuator-side terms that $r_{\\mathrm{s}}$ does not contain. "
-             "Bold marks the lower value of each NDOB/AIF pair in the $r_{\\mathrm{c}}$ and noise columns. "
-             "Paired $t$-tests on the per-trial RMSE difference, Holm-corrected over the 24 $r_{\\mathrm{c}}$ "
-             "comparisons: " + stat)
+             "Bold marks the lowest value of each group in the $r_{\\mathrm{c}}$ and noise columns. "
+             "Paired $t$-tests on the per-trial RMSE difference between the NDOB and the AIF read-out, Holm-corrected "
+             "over the 24 $r_{\\mathrm{c}}$ comparisons: " + stat)
     L.append("\\end{minipage}")
     L.append("\\end{table}")
     TEX.write_text("\n".join(L) + "\n")

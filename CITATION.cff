@@ -11,7 +11,7 @@ authors:
     given-names: Pilwon
     affiliation: "Gwangju Institute of Science and Technology"
 repository-code: "https://github.com/hyungseok-ryu/aif-torque-disturbance-estimation"
-version: 1.0.0
+version: 1.0.1
 license: MIT
 keywords:
   - active inference

@@ -103,9 +103,18 @@ python3 secondary_tests.py         # planned secondary comparisons
 python3 robustness_analysis.py     # margins, accuracy-noise front of the model
 python3 filtered_pid_check.py      # NDOB-based controller with a filtered velocity (model)
 python3 estimation_conditions.py   # error by acceleration, E4 phases and lag
+python3 static_residual_check.py   # static residual of the command (control without inference)
+python3 matched_noise_check.py     # read-out filtered causally to the noise of the NDOB estimate
+python3 accuracy_condition_check.py  # derived accuracy condition, also for other observer parameters
+python3 e4_injection_check.py      # injected torque against the command-side residual and the estimates
 python3 paper_table2.py            # Table 2
 python3 paper_figures.py           # Figs. 2-6
 ```
+
+Three further scripts produce the checks and the figure that appear only in the response to the reviewers:
+`friction_sensitivity_check.py` (both estimators with the friction model scaled by 0.8 and 1.2),
+`e3_estimation_check.py` (both estimators on the runs with varied AIF parameters) and `response_figures.py`
+(torque command and measured torque in step tracking, written to `material/revision/figure/response/`).
 
 The other scripts are checks made during the experiments and further exploratory analyses.
 
@@ -113,6 +122,13 @@ The other scripts are checks made during the experiments and further exploratory
 
 The trial logs are not part of this repository. The datasets generated and analysed during the study are
 available from the corresponding author on reasonable request.
+
+## Versions
+
+- v1.0.1: analysis scripts of the revised article added or updated (static residual, comparison at matched
+  noise, accuracy condition, injected-torque check, Table 2, Fig. 6) and the scripts for the response to the
+  reviewers added. The experiment code is unchanged (code hash `6ed3e4d58038`).
+- v1.0.0: first release.
 
 ## License
 

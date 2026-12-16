@@ -7,13 +7,16 @@ a - mu_v (A) on the same runs, with the estimates, evaluation windows and 6 Hz f
 Low acceleration: samples of the window with |theta''| < 0.5 rad/s^2 pooled per trial (paper_table2.py pools the two
 lowest bins of estimation_conditions.py, which drops a bin with fewer than 50 samples, so its step values differ
 slightly).
+E4: gain and lag of Q behind r_c at 0.5 Hz, with the definition of estimation_conditions.py (complex amplitudes over
+16-24 s; Q with its friction term, after the 6 Hz filter, is r_c + M^ theta''); added 2026-12-15.
 -> data_r1/analysis/results/E_static_residual.csv (one row per E1/E4 trial of the NDOB and AIF runs; whole_*, low_sq_*
-   and low_n for E1; step_* and sine_* phase RMSE for E4). Needs the raw logs."""
+   and low_n for E1; step_* and sine_* phase RMSE, gain_Q and lag_ms_Q for E4). Needs the raw logs."""
+import math
 import sys
 import numpy as np, pandas as pd
 sys.path.insert(0, ".")
 from analyze_all import NAME, OUT, ROOT, load, windows
-from estimation_conditions import estimates
+from estimation_conditions import amp, estimates
 
 rows = []
 for f in sorted(ROOT.glob("2026*/E[14]_*")):
@@ -40,6 +43,10 @@ for f in sorted(ROOT.glob("2026*/E[14]_*")):
             k = (t >= a) & (t < b)
             for e in ("N", "A", "Q"):
                 r[f"{name}_{e}"] = float(np.sqrt(np.mean(err[e][k] ** 2)))
+        k = (t >= 16.0) & (t < 24.0)        # four whole periods of the 0.5 Hz injection
+        ar, aq = amp(r3[k], t[k], 0.5), amp((r3 + M * acc)[k], t[k], 0.5)
+        r["gain_Q"] = abs(aq) / abs(ar)
+        r["lag_ms_Q"] = -float(np.angle(aq / ar)) / (2 * math.pi * 0.5) * 1e3
     rows.append(r)
     print(f"\r{f.name:40s}", end="", flush=True)
 print()
@@ -58,3 +65,5 @@ print(s.round(1).to_string())
 e4 = df[df.exp == "E4"]
 print("E4 (1e-3 N m)")
 print((e4.groupby("run")[[c for c in e4.columns if c.startswith(("step_", "sine_"))]].mean() * 1e3).round(1).to_string())
+print("E4 static residual behind r_c at 0.5 Hz: gain and lag [ms] per trial")
+print(e4[["trial", "gain_Q", "lag_ms_Q"]].round(3).to_string(index=False))
