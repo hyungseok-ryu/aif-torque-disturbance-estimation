@@ -2,11 +2,11 @@
 """Tables of the Supplementary Information (analysis code, outside the code hash; added 2026-12-27).
 
   cd code/analysis && python3 supplementary_tables.py
-  -> data_r1/analysis/results/S_tables.tex   (tables S1-S6, each between "%% S<n>" marks)
+  -> data_r1/analysis/results/S_tables.tex   (tables S1-S7, each between "%% S<n>" marks)
 
 Reads only result CSV files: E1_friction_scale (friction_sensitivity_check.py), E1_sensor_refit and
 E1_reference_settings (reference_checks.py), E3_estimation (e3_estimation_check.py), E1_tests (analyze_all.py),
-E1_secondary_tests (secondary_tests.py)."""
+E1_secondary_tests (secondary_tests.py), E_accuracy_condition (accuracy_condition_check.py)."""
 import numpy as np
 import pandas as pd
 from scipy.stats import ttest_rel
@@ -132,6 +132,18 @@ def main():
                 x = x.iloc[0]; f = lambda v: f"${v:.{n}f}$"
                 T["S6"].append(f"{name + ', ' + TRAJ[traj].lower() if i == 0 else ''} & {LOAD[l]} & {f(x.C3)} & {f(x.C4)} & "
                                f"{f(x.C3 - x.C4)} [{f(x.ci_lo)}, {f(x.ci_hi)}] & {pv(x.p_welch_holm)} & {pv(x.p_mwu_holm)}" + r" \\")
+    # S7 mean and standard deviation of the estimation errors over the trials
+    d = pd.read_csv(OUT / "E_accuracy_condition.csv")
+    d = d[(d.exp == "E1") & (d.X_inv == 1.0) & d.run.isin(["C3", "C4"])].copy()
+    for e in ("N", "A"):
+        d[f"low_{e}"] = np.sqrt(d[f"lo_sq_{e}"] / d.lo_n)
+    r = pd.read_csv(OUT / "E1_sensor_refit.csv").rename(columns={"N_model": "rs_N", "A_model": "rs_A"})
+    d = d.merge(r[["trial", "rs_N", "rs_A"]], on="trial", validate="one_to_one")
+    cols = [f"{q}_{e}" for q in ("whole", "low", "rs") for e in ("N", "A")]
+    T["S7"] = rows_run(lambda x: [f"${s3(x[c].mean() * 1e3)}\\pm{x[c].std() * 1e3:.1f}$" for c in cols], d)
+    sd = d.groupby(KEY)[cols].std()
+    print("S7 conditions in which the SD of the read-out error is the smaller:",
+          {q: f"{int((sd[f'{q}_A'] < sd[f'{q}_N']).sum())}/{len(sd)}" for q in ("whole", "low", "rs")})
     open(OUT / "S_tables.tex", "w").write("\n".join(f"%% {k}\n" + "\n".join(v) for k, v in T.items()) + "\n")
     print({k: len(v) for k, v in T.items()})
 

@@ -158,7 +158,7 @@ def write_tex(t, ts):
     L.append("\\resizebox{\\textwidth}{!}{%")
     L.append("\\begin{tabular}{ll|cccc|cccc|cc|ccc}")
     L.append("\\hline")
-    L.append(" & & \\multicolumn{4}{c|}{\\textbf{Whole trial ($r_{\\mathrm{c}}$)}} "
+    L.append(" & & \\multicolumn{4}{c|}{\\textbf{Whole trial ($r_{\\mathrm{c}}$)$^\\ast$}} "
              "& \\multicolumn{4}{c|}{\\textbf{$|\\ddot{\\theta}|<0.5$~rad/s$^2$ ($r_{\\mathrm{c}}$)$^\\ast$}} "
              "& \\multicolumn{2}{c|}{\\textbf{Noise $>$10~Hz$^\\ast$}} "
              "& \\multicolumn{3}{c}{\\textbf{Torque sensor ($r_{\\mathrm{s}}$)}} \\\\")
@@ -190,7 +190,8 @@ def write_tex(t, ts):
              "$r_{\\mathrm{s}}$ is the link-side torque-sensor reference~\\eqref{eq:disturbance_reference} of the "
              "analysis plan, and $r_{\\mathrm{c}}$ the friction-neutral command-side "
              "residual~\\eqref{eq:command_residual}, introduced during the analysis. "
-             "Entries are the mean over the trials of the RMSE after the 6~Hz evaluation filter; "
+             "Entries are the mean over the trials of the RMSE after the 6~Hz evaluation filter (standard deviations in "
+             "Supplementary Table~S7); "
              "\\emph{Static} is the static residual $\\tau-\\hat G(\\theta)-\\hat F(\\dot\\theta)$ of the command, "
              "which uses no inference; \\emph{AIF better} counts the trials in which the AIF error is lower than the "
              "NDOB error. "

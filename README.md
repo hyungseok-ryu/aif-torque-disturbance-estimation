@@ -1,6 +1,6 @@
 # Active inference for torque disturbance estimation in a single-joint robot
 
-Code for the article "Quantitative experimental validation of active inference for torque disturbance
+Code for the article "Quantitative experimental evaluation of active inference for torque disturbance
 estimation and control in a single-joint robot" by Hyungseok Ryu and Pilwon Hur (Gwangju Institute of
 Science and Technology).
 
@@ -110,6 +110,7 @@ python3 e4_injection_check.py      # injected torque against the command-side re
 python3 friction_sensitivity_check.py  # both estimators with the friction model scaled by 0.8 and 1.2
 python3 e3_estimation_check.py     # both estimators on the runs with varied AIF parameters
 python3 reference_checks.py        # re-identified friction, other settings of the residual, observed errors
+python3 identity_terms_check.py    # terms of the error identity after the evaluation filter
 python3 supplementary_tables.py    # tables of the Supplementary Information
 python3 paper_table2.py            # Table 2
 python3 paper_figures.py           # Figs. 2-6
@@ -127,6 +128,9 @@ available from the corresponding author on reasonable request.
 
 ## Versions
 
+- v1.0.3: terms of the error identity after the evaluation filter (`identity_terms_check.py`) and standard
+  deviations of the estimation errors (`supplementary_tables.py`) added; title of the article updated. The
+  experiment code is unchanged (code hash `6ed3e4d58038`).
 - v1.0.2: scripts of the Supplementary Information added (`reference_checks.py`, `supplementary_tables.py`);
   one more setting drawn in Fig. 6. The experiment code is unchanged (code hash `6ed3e4d58038`).
 - v1.0.1: analysis scripts of the revised article added or updated (static residual, comparison at matched
