@@ -107,14 +107,16 @@ python3 static_residual_check.py   # static residual of the command (control wit
 python3 matched_noise_check.py     # read-out filtered causally to the noise of the NDOB estimate
 python3 accuracy_condition_check.py  # derived accuracy condition, also for other observer parameters
 python3 e4_injection_check.py      # injected torque against the command-side residual and the estimates
+python3 friction_sensitivity_check.py  # both estimators with the friction model scaled by 0.8 and 1.2
+python3 e3_estimation_check.py     # both estimators on the runs with varied AIF parameters
+python3 reference_checks.py        # re-identified friction, other settings of the residual, observed errors
+python3 supplementary_tables.py    # tables of the Supplementary Information
 python3 paper_table2.py            # Table 2
 python3 paper_figures.py           # Figs. 2-6
 ```
 
-Three further scripts produce the checks and the figure that appear only in the response to the reviewers:
-`friction_sensitivity_check.py` (both estimators with the friction model scaled by 0.8 and 1.2),
-`e3_estimation_check.py` (both estimators on the runs with varied AIF parameters) and `response_figures.py`
-(torque command and measured torque in step tracking, written to `material/revision/figure/response/`).
+`response_figures.py` draws the torque command and the measured torque in step tracking (Supplementary
+Fig. S2; written to `material/revision/figure/response/`).
 
 The other scripts are checks made during the experiments and further exploratory analyses.
 
@@ -125,6 +127,8 @@ available from the corresponding author on reasonable request.
 
 ## Versions
 
+- v1.0.2: scripts of the Supplementary Information added (`reference_checks.py`, `supplementary_tables.py`);
+  one more setting drawn in Fig. 6. The experiment code is unchanged (code hash `6ed3e4d58038`).
 - v1.0.1: analysis scripts of the revised article added or updated (static residual, comparison at matched
   noise, accuracy condition, injected-torque check, Table 2, Fig. 6) and the scripts for the response to the
   reviewers added. The experiment code is unchanged (code hash `6ed3e4d58038`).

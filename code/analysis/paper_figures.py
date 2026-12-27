@@ -363,12 +363,15 @@ def fig_tradeoff():
                             ha=ha, va="bottom" if off[1] > 0 else "top")
         ax.plot(xs, ys, color=COL[c], marker=MRK[c], ms=5.5, mec="black", mew=0.5, lw=1.3 if c != "C1" else 0,
                 zorder=3)
-    for var, lab, dy in (("pv3", r"$\pi_{v,0} = e^3$", 4), ("pv5", r"$\pi_{v,0} = e^5$", -4)):
+    for var, lab, dy in (("pv3", r"$\pi_{v,0} = e^3$", 4), ("pv5", r"$\pi_{v,0} = e^5$", -4),
+                         ("T1", r"$\kappa_a$ = 0.4, $\pi_{v,0} = e^2$", 4)):
         r = q[(q.exp == "E3") & (q.variant == var)]
         ax.scatter(r.hf_tau.mean(), r.rmse.mean() * 1e3, marker=MRK["C4"], s=26, facecolors="white",
                    edgecolors=COL["C4"], linewidths=1.1, zorder=3)
-        ax.annotate(lab, (r.hf_tau.mean(), r.rmse.mean() * 1e3), xytext=(6, dy), textcoords="offset points",
-                    fontsize=7, va="bottom" if dy > 0 else "top")
+        left = var == "pv5"
+        ax.annotate(lab, (r.hf_tau.mean(), r.rmse.mean() * 1e3), xytext=(-6 if left else 6, dy),
+                    textcoords="offset points", fontsize=7, ha="right" if left else "left",
+                    va="bottom" if dy > 0 else "top")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(0.012, 1.1)
